@@ -20,6 +20,7 @@ de datos HDF5 común para el análisis posterior.
 | `src/nanomol/instruments/` | Adaptadores de hardware. Bases: `visa_instrument.py` (Keithley) y `serial_instrument.py` (Arduino, láser, etapas). |
 | `src/nanomol/experiments/` | Procedimientos de medición: transfer, output, I vs tiempo, sus variantes con LED, el secuenciador y el menú de inicio. |
 | `src/nanomol/utils/` | `hdf5_datafile.py` (subclase de `h5py.File`), `hdf5_viewer.py` (visor con árbol y plots), `interactive_ui.py` (auto-enlace de widgets), `lab_session.py` (direcciones y conexión perezosa), `growable_buffer.py`. |
+| `src/nanomol/io/` | `files.py`: diálogos Qt para crear o abrir el fichero HDF5. |
 | `src/nanomol/analysis/` | Helpers de ajuste de curvas. |
 | `src/nanomol/instruments/arduino/` | Firmware (`.ino`) para relés, obturadores y multiplexor. |
 | `tests/` | Tests que corren sin hardware: SMU falso, nombres de los `.ui` y buffer. |

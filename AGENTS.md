@@ -22,9 +22,10 @@ Contexto completo y plan de trabajo: [`docs/PROPUESTA-ORDENACION.md`](docs/PROPU
 | `src/nanomol/instruments/` | Adaptadores de hardware. `visa_instrument.py` y `serial_instrument.py` son las bases. |
 | `src/nanomol/experiments/` | Procedimientos de medición, el secuenciador y el menú de inicio. Hoy heredan de `QWidget`. |
 | `src/nanomol/utils/` | `hdf5_datafile.py`, `hdf5_viewer.py`, `interactive_ui.py`, `lab_session.py`, `growable_buffer.py`. |
+| `src/nanomol/io/` | Diálogos de fichero (`files.py`) y apertura del HDF5. |
 | `src/nanomol/analysis/` | Helpers de ajuste. Huérfanos: nadie los importa. |
 | `src/nanomol/instruments/arduino/` | Firmware `.ino`. Se despliega en las placas, no se importa. |
-| `tests/` | 30 tests, sin hardware (27 pasan, 3 se saltan por ficheros conocidos). |
+| `tests/` | 39 tests, sin hardware (36 pasan, 3 se saltan por ficheros conocidos). |
 | `docs/` | Propuesta de ordenación y formato de datos. |
 | `.archify/` | Artefactos de diagrama (HTML autocontenido). |
 

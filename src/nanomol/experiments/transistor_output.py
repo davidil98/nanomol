@@ -360,13 +360,12 @@ class transistor_output(interactive_ui):
         
 if __name__ == '__main__' :
     
-    from nanomol.utils.hdf5_datafile import hdf5_datafile
+    from nanomol.io.files import open_datafile_or_exit
     from nanomol.utils.hdf5_viewer import hdf5_viewer
-    
-    datafile = hdf5_datafile(mode='x')
-    smu = keithley_2600A('USB0::0x05E6::0x2604::4101847::INSTR')
-    
+
     experiment_app = QtWidgets.QApplication([])
+    datafile = open_datafile_or_exit(mode='x')
+    smu = keithley_2600A('USB0::0x05E6::0x2604::4101847::INSTR')
     
     experiment = transistor_output(smu, datafile=datafile)
     datafile_viewer = hdf5_viewer(datafile)

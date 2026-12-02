@@ -179,11 +179,10 @@ class hdf5_viewer(interactive_ui):
         
 if __name__ == '__main__' :
     
-    from nanomol.utils.hdf5_datafile import hdf5_datafile
-    
-    myDatafile = hdf5_datafile(mode='r')
+    from nanomol.io.files import open_datafile_or_exit
     
     myViewer_app = QtWidgets.QApplication([])
+    myDatafile = open_datafile_or_exit(mode='r')
     myViewer = hdf5_viewer(myDatafile)
     myViewer.show()
     myViewer_app.exec()

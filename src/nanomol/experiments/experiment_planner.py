@@ -1448,17 +1448,16 @@ if __name__ == '__main__' :
 
     from nanomol.instruments.keithley_2600A import keithley_2600A, keithley_2600A_ui
     from nanomol.instruments.arduino_multiplexer_3_to_12_12_1 import arduino_multiplexer_3_to_12_12_1, arduino_multiplexer_3_to_12_12_1_ui
-    from nanomol.utils.hdf5_datafile import hdf5_datafile
+    from nanomol.io.files import open_datafile_or_exit
     from nanomol.utils.hdf5_viewer import hdf5_viewer
     from nanomol.experiments.transistor_transfer import transistor_transfer
     from nanomol.experiments.transistor_output import transistor_output
     from nanomol.experiments.current_vs_time import current_vs_time
 
-    datafile = hdf5_datafile(mode='x')
+    experiment_app = QtWidgets.QApplication([])
+    datafile = open_datafile_or_exit(mode='x')
     smu = keithley_2600A('USB0::0x05E6::0x2612::4651966::INSTR')
     multiplexer = arduino_multiplexer_3_to_12_12_1('COM4')
-
-    experiment_app = QtWidgets.QApplication([])
 
     # actions available in the planner: measurements, and settings of the smu and of the multiplexer
     experiments = {'transfer': transistor_transfer(smu, datafile=datafile),

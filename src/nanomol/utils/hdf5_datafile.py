@@ -8,14 +8,17 @@ Created on Thu Jun 15 10:24:22 2023
 import numpy as np
 import h5py
 import time
-import datetime
-from tkinter import Tk, filedialog
 
 class hdf5_datafile(h5py.File):
     
-    def __init__(self, mode='r'):
+    def __init__(self, path, mode='r'):
         """
         Parameters
+        ----------
+        path : str or os.PathLike
+            Path of the HDF5 file. Choosing it is the job of the UI layer
+            (nanomol.io.files), so the object can also be created from a script
+            or a test without opening a window.
         mode: str
             r: read only, file must exist
             r+: read/write, file must exist
@@ -23,18 +26,16 @@ class hdf5_datafile(h5py.File):
             w- or x: Create file, fail if exists
             a: read/write if exists, create otherwise
         """
-        # hide default tk window and bring file selection window to top of window stack
-        root = Tk()
-        root.withdraw()
-        root.attributes('-topmost', True)
-        # use today's date as file name hint
-        date = str(datetime.date.today())
-        if mode == 'r':
-            filename = filedialog.askopenfilename(defaultextension='.hdf5')
-        else:
-            filename = filedialog.asksaveasfilename(initialfile=date, defaultextension='.hdf5')
-        # pass file name and path to h5py library File constructor
-        super().__init__(name=filename, mode=mode)
+        super().__init__(name=path, mode=mode)
+
+    def is_open(self):
+        """Whether the underlying HDF5 file is still open."""
+        return bool(self.id.valid)
+
+    def close(self):
+        """Close the file. Closing it twice is not an error."""
+        if self.is_open():
+            super().close()
     
     
     def get_unique_group_name(self, parent_group, basename='group', max_N=1000):
@@ -104,5 +105,9 @@ class hdf5_datafile(h5py.File):
 
 
 if __name__ == '__main__' :
-    
-    myDatafile = hdf5_datafile(mode='r')
+
+    import sys
+
+    myDatafile = hdf5_datafile(sys.argv[1], mode='r')
+    print(myDatafile.filename)
+    myDatafile.close()

@@ -235,20 +235,6 @@ class LabSession:
             return self.multiplexer() is not None
         return False
 
-    # ------------------------------------------------------------------- data
-
-    def datafile(self):
-        """
-        The data file of the session.
-
-        Returns
-        -------
-        hdf5_datafile or None
-            The file, or None if it could not be opened.
-        """
-        from nanomol.utils.hdf5_datafile import hdf5_datafile
-        return self._open('datafile', lambda: hdf5_datafile(mode='x'))
-
     # ----------------------------------------------------------------- closing
 
     def close(self):

@@ -40,7 +40,7 @@ class start_menu(QtWidgets.QMainWindow):
     interface can be tried out without a Keithley on the bench.
     """
 
-    def __init__(self, session=None):
+    def __init__(self, session=None, datafile=None):
         """
         Parameters
         ----------
@@ -48,9 +48,14 @@ class start_menu(QtWidgets.QMainWindow):
             Registry of the instruments, used to show which ones are reachable.
             None means that no instrument is used and the tools are opened
             without one.
+        datafile : hdf5_datafile or None, optional
+            The data file of the session. It is chosen before the window opens,
+            so that its name can be shown and the tools never have to ask for
+            it.
         """
         super().__init__()
         self.session = session
+        self.datafile = datafile
         # windows opened from here have to be kept alive: python would otherwise
         # collect them and they would disappear from the screen
         self._keep = []
@@ -145,8 +150,8 @@ class start_menu(QtWidgets.QMainWindow):
         return self.session.smu() if self.session is not None else None
 
     def _datafile(self):
-        """ The data file of the session, or None if there is no session. """
-        return self.session.datafile() if self.session is not None else None
+        """ The data file of the session, or None if there is none. """
+        return self.datafile
 
     def open_transfer(self):
         """ Open the transfer curve measurement. """
@@ -192,14 +197,14 @@ class start_menu(QtWidgets.QMainWindow):
                 return
             self._open(keithley_2600_LED_driver_ui(smu))
         elif name == 'shutter':
-            from nanomol.instruments.arduino_shutter_controller import arduino_shutter_controller_ui
+            from nanomol.instruments.arduino_shutter_controller import arduino_shutter_controller, arduino_shutter_controller_ui
             port = self._session_setting('shutter_port')
             if port is None:
                 self.statusBar().showMessage("Puerto del obturador no configurado")
                 return
             self._open(arduino_shutter_controller_ui(arduino_shutter_controller(port)))
         elif name == 'mux':
-            from nanomol.instruments.arduino_multiplexer_3_to_12_12_1 import arduino_multiplexer_3_to_12_12_1_ui
+            from nanomol.instruments.arduino_multiplexer_3_to_12_12_1 import arduino_multiplexer_3_to_12_12_1, arduino_multiplexer_3_to_12_12_1_ui
             port = self._session_setting('mux_port')
             if port is None:
                 self.statusBar().showMessage("Puerto del multiplexor no configurado")
@@ -228,10 +233,14 @@ class start_menu(QtWidgets.QMainWindow):
 
 def main():
     """ Entry point of the "nanomol" command. """
+    from nanomol.io.files import open_datafile
     from nanomol.utils.lab_session import LabSession
     app = QtWidgets.QApplication(sys.argv)
     session = LabSession.from_file()
-    window = start_menu(session)
+    datafile = open_datafile(mode='x')
+    if datafile is None:
+        return
+    window = start_menu(session, datafile)
     window.show()
     sys.exit(app.exec())
 

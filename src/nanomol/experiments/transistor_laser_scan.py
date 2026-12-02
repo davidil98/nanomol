@@ -16,7 +16,7 @@ from nanomol.instruments.optosigma_GSC_01 import optosigma_GSC_01, optosigma_GSC
 from nanomol.instruments.thorlabs_MCLS1 import thorlabs_MCLS1, thorlabs_MCLS1_ui
 from nanomol.instruments.arduino_shutter_controller import arduino_shutter_controller, arduino_shutter_controller_ui
 from nanomol.utils.interactive_ui import interactive_ui
-from nanomol.utils.hdf5_datafile import hdf5_datafile
+from nanomol.io.files import open_datafile_or_exit
 from nanomol.utils.hdf5_viewer import hdf5_viewer
 from nanomol.experiments.transistor_transfer import transistor_transfer
 
@@ -245,15 +245,14 @@ class transistor_laser_scan(interactive_ui):
 
 if __name__ == '__main__' :
     
-    datafile = hdf5_datafile(mode='x')
+    ui_app = QtWidgets.QApplication([])
+    datafile = open_datafile_or_exit(mode='x')
     smu = keithley_2600A('USB0::0x05E6::0x2604::4101847::INSTR')
     stage_X = newport_CONEX_MFA_CC('COM6')
     stage_Y = newport_CONEX_MFA_CC('COM5')
     stage_Z = optosigma_GSC_01('COM4')
     MCLS1 = thorlabs_MCLS1('COM8')
     shutter_controller = arduino_shutter_controller('COM7')
-    
-    ui_app = QtWidgets.QApplication([])
     
     datafile_viewer = hdf5_viewer(datafile)
     smu_ui = keithley_2600A_ui(smu)

@@ -13,7 +13,7 @@ from PyQt6 import QtWidgets, uic
 from nanomol.instruments.keithley_2600A import keithley_2600A, keithley_2600A_ui
 from nanomol.instruments.arduino_shutter_controller import arduino_shutter_controller, arduino_shutter_controller_ui
 from nanomol.utils.interactive_ui import interactive_ui
-from nanomol.utils.hdf5_datafile import hdf5_datafile
+from nanomol.io.files import open_datafile_or_exit
 from nanomol.utils.hdf5_viewer import hdf5_viewer
 from nanomol.experiments.transistor_transfer import transistor_transfer
 
@@ -138,11 +138,10 @@ class transistor_transfer_laser_ON_OFF(interactive_ui):
 
 if __name__ == '__main__' :
     
-    datafile = hdf5_datafile(mode='x')
+    ui_app = QtWidgets.QApplication([])
+    datafile = open_datafile_or_exit(mode='x')
     smu = keithley_2600A('USB0::0x05E6::0x2604::4101847::INSTR')
     shutter_controller = arduino_shutter_controller('COM7')
-    
-    ui_app = QtWidgets.QApplication([])
     
     datafile_viewer = hdf5_viewer(datafile)
     smu_ui = keithley_2600A_ui(smu)

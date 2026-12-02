@@ -7,17 +7,16 @@ Created on Tue Sep  5 16:48:53 2023
 
 from PyQt6 import QtWidgets
 from nanomol.instruments.keithley_2600A import keithley_2600A, keithley_2600A_ui
-from nanomol.utils.hdf5_datafile import hdf5_datafile
+from nanomol.io.files import open_datafile_or_exit
 from nanomol.utils.hdf5_viewer import hdf5_viewer
 from nanomol.instruments.keithley_2600_LED_driver import keithley_2600_LED_driver_ui
 from nanomol.experiments.transistor_output_transfer_LED import transistor_output_transfer_LED
 from nanomol.experiments.current_vs_time_LED import current_vs_time_LED
 
-datafile = hdf5_datafile(mode='x')
+experiment_app = QtWidgets.QApplication([])
+datafile = open_datafile_or_exit(mode='x')
 smu = keithley_2600A('GPIB0::27::INSTR')
 LED_smu = keithley_2600A('GPIB0::26::INSTR')
-
-experiment_app = QtWidgets.QApplication([])
 
 smu_ui = keithley_2600A_ui(smu)
 datafile_viewer_ui = hdf5_viewer(datafile)

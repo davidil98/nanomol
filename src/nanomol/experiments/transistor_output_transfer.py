@@ -15,7 +15,7 @@ from PyQt6.QtCore import pyqtSignal
 import pyqtgraph as pg
 from nanomol.instruments.keithley_2600A import keithley_2600A, keithley_2600A_ui
 from nanomol.utils.interactive_ui import interactive_ui
-from nanomol.utils.hdf5_datafile import hdf5_datafile
+from nanomol.io.files import open_datafile_or_exit
 from nanomol.utils.hdf5_viewer import hdf5_viewer
 
 class transistor_output_transfer(interactive_ui):
@@ -342,11 +342,10 @@ class transistor_output_transfer(interactive_ui):
         
 if __name__ == '__main__' :
     
-    datafile = hdf5_datafile(mode='x')
-    smu = keithley_2600A('GPIB0::27::INSTR')
-    
     experiment_app = QtWidgets.QApplication([])
-    
+    datafile = open_datafile_or_exit(mode='x')
+    smu = keithley_2600A('GPIB0::27::INSTR')
+
     experiment = transistor_output_transfer(datafile, smu)
     datafile_viewer = hdf5_viewer(datafile)
     smu_ui = keithley_2600A_ui(smu)
