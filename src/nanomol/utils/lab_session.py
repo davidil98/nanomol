@@ -34,6 +34,19 @@ DEFAULT_CONFIG = {
 }
 
 
+def config_path():
+    """
+    Path of the config file.
+
+    Next to the package in development, next to the executable in a frozen
+    (PyInstaller) build, where the user can edit it.
+    """
+    if getattr(sys, 'frozen', False):
+        return os.path.join(os.path.dirname(sys.executable), 'nanomol_config.txt')
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'nanomol_config.txt')
+
+
 class LabSession:
     """
     The instruments of the lab, with lazy connection.
@@ -81,13 +94,7 @@ class LabSession:
         session : LabSession
         """
         if path is None:
-            if getattr(sys, 'frozen', False):
-                # frozen app: the bundle is read-only and temporary, so the
-                # config lives next to the executable where the user can edit it
-                path = os.path.join(os.path.dirname(sys.executable), 'nanomol_config.txt')
-            else:
-                path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                    'nanomol_config.txt')
+            path = config_path()
         config = {}
         if os.path.isfile(path):
             with open(path, encoding='utf-8') as config_file:
@@ -140,6 +147,24 @@ class LabSession:
         from nanomol.instruments.keithley_2600A import keithley_2600A
         address = self.config['smu_address']
         return self._open('smu', lambda: keithley_2600A(address))
+
+    def save_smu_address(self, address):
+        """
+        Persist the Keithley address to the config file.
+
+        The address is written where from_file() reads it. The cached instrument
+        is dropped, so the next smu() reconnects with the new address.
+
+        Parameters
+        ----------
+        address : str
+            VISA address, e.g. 'USB0::0x05E6::0x2612::4651966::INSTR'.
+        """
+        self.config['smu_address'] = address
+        self._instruments.pop('smu', None)
+        with open(config_path(), 'w', encoding='utf-8') as config_file:
+            for name, value in self.config.items():
+                config_file.write('{} = {}\n'.format(name, value))
 
     # ------------------------------------------------------------------ status
 

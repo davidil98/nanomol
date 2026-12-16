@@ -66,6 +66,7 @@ class start_menu(QtWidgets.QMainWindow):
         self.browse_pushbutton.clicked.connect(self.browse_experiment_file)
         self.launch_pushbutton.clicked.connect(self.launch)
         self.window_pushbutton.clicked.connect(self.show_window_menu)
+        self.scan_pushbutton.clicked.connect(self.scan_resources)
 
         self.refresh_status()
 
@@ -93,6 +94,31 @@ class start_menu(QtWidgets.QMainWindow):
         """
         name = label.text().split(':')[0].strip()
         label.setText("{}: {}".format(name, state))
+
+    def scan_resources(self):
+        """
+        Detect the connected instruments and save the Keithley address.
+
+        The VISA resources that pyvisa can see are offered in a list; choosing
+        one writes it to the config file, so the next Launch connects to it.
+        """
+        if self.session is None:
+            self.statusBar().showMessage("No session configured")
+            return
+        resources = self.session.list_resources()
+        if not resources:
+            QtWidgets.QMessageBox.information(self, "Nanomol Keithley Driver",
+                                              "No instruments found on the system.")
+            return
+        address, ok = QtWidgets.QInputDialog.getItem(
+            self, "Select the Keithley",
+            "Detected instruments. The selected one is saved to the config:",
+            resources, 0, False)
+        if not ok or not address:
+            return
+        self.session.save_smu_address(address)
+        self._set_status(self.status_smu_label, "address saved")
+        self.statusBar().showMessage("Saved: {}".format(address))
 
     # -------------------------------------------------------- experiment file
 

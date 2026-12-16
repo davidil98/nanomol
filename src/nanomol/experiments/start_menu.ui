@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>520</width>
-    <height>300</height>
+    <width>540</width>
+    <height>320</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -15,6 +15,21 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="central_layout">
+    <property name="leftMargin">
+     <number>16</number>
+    </property>
+    <property name="topMargin">
+     <number>16</number>
+    </property>
+    <property name="rightMargin">
+     <number>16</number>
+    </property>
+    <property name="bottomMargin">
+     <number>16</number>
+    </property>
+    <property name="spacing">
+     <number>10</number>
+    </property>
     <item>
      <widget class="QLabel" name="title_label">
       <property name="text">
@@ -22,14 +37,27 @@
       </property>
       <property name="font">
        <font>
-        <pointsize>18</pointsize>
+        <pointsize>20</pointsize>
         <bold>true</bold>
        </font>
       </property>
      </widget>
     </item>
     <item>
+     <widget class="QFrame" name="header_separator">
+      <property name="frameShape">
+       <enum>QFrame::HLine</enum>
+      </property>
+      <property name="frameShadow">
+       <enum>QFrame::Sunken</enum>
+      </property>
+     </widget>
+    </item>
+    <item>
      <layout class="QHBoxLayout" name="file_layout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
       <item>
        <widget class="QLabel" name="experiment_file_label">
         <property name="text">
@@ -39,6 +67,12 @@
       </item>
       <item>
        <widget class="QLineEdit" name="experiment_file_lineEdit">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="text">
          <string>None</string>
         </property>
@@ -49,6 +83,12 @@
       </item>
       <item>
        <widget class="QPushButton" name="browse_pushbutton">
+        <property name="minimumSize">
+         <size>
+          <width>90</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="text">
          <string>Browse</string>
         </property>
@@ -58,6 +98,9 @@
     </item>
     <item>
      <layout class="QHBoxLayout" name="state_layout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
       <item>
        <widget class="QLabel" name="state_label">
         <property name="text">
@@ -69,6 +112,11 @@
        <widget class="QLabel" name="state_value_label">
         <property name="text">
          <string>None</string>
+        </property>
+        <property name="font">
+         <font>
+          <bold>true</bold>
+         </font>
         </property>
        </widget>
       </item>
@@ -92,11 +140,55 @@
       <property name="title">
        <string>Equipments</string>
       </property>
-      <layout class="QVBoxLayout" name="equipments_layout">
+      <layout class="QHBoxLayout" name="equipments_layout">
+       <property name="leftMargin">
+        <number>9</number>
+       </property>
+       <property name="topMargin">
+        <number>9</number>
+       </property>
+       <property name="rightMargin">
+        <number>9</number>
+       </property>
+       <property name="bottomMargin">
+        <number>9</number>
+       </property>
+       <property name="spacing">
+        <number>8</number>
+       </property>
        <item>
         <widget class="QLabel" name="status_smu_label">
          <property name="text">
           <string>Keithley 2600A: not checked</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="equipments_spacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>40</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QPushButton" name="scan_pushbutton">
+         <property name="minimumSize">
+          <size>
+           <width>80</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Scan</string>
+         </property>
+         <property name="toolTip">
+          <string>Detect the connected instruments and save the Keithley address</string>
          </property>
         </widget>
        </item>
@@ -105,8 +197,17 @@
     </item>
     <item>
      <layout class="QHBoxLayout" name="controls_layout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
       <item>
        <widget class="QPushButton" name="launch_pushbutton">
+        <property name="minimumSize">
+         <size>
+          <width>100</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="text">
          <string>Launch</string>
         </property>
@@ -114,6 +215,12 @@
       </item>
       <item>
        <widget class="QPushButton" name="window_pushbutton">
+        <property name="minimumSize">
+         <size>
+          <width>100</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="text">
          <string>Window</string>
         </property>
