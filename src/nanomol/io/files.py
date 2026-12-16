@@ -94,9 +94,6 @@ def open_datafile(mode='x', parent=None):
     """
     Ask for a path and open it as an hdf5_datafile.
 
-    The save dialog already confirms the overwrite, so an existing file is
-    opened with mode 'w' instead of failing with 'x'.
-
     Parameters
     ----------
     mode : str, optional
@@ -112,6 +109,29 @@ def open_datafile(mode='x', parent=None):
     path = ask_path(mode, parent)
     if path is None:
         return None
+    return open_datafile_at(path, mode)
+
+
+def open_datafile_at(path, mode='x'):
+    """
+    Open an already-chosen path as an hdf5_datafile.
+
+    The path is assumed to come from ask_path, whose save dialog already
+    confirms the overwrite, so an existing file is opened with mode 'w'
+    instead of failing with 'x'.
+
+    Parameters
+    ----------
+    path : str
+        Path chosen by ask_path.
+    mode : str, optional
+        'x' to create a new file, 'r' to open an existing one.
+
+    Returns
+    -------
+    hdf5_datafile
+        The open file.
+    """
     if mode == 'x' and os.path.exists(path):
         mode = 'w'
     return hdf5_datafile(path, mode=mode)

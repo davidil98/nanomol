@@ -41,7 +41,6 @@ class current_vs_time(interactive_ui):
         self.start_pushbutton.clicked.connect(self.start_measurement)
         self.stop_pushbutton.clicked.connect(self.stop_measurement)
         self.reset_plot_widgets_pushbutton.clicked.connect(self.setup_plot_widgets)
-        self.shutdown_pushbutton.clicked.connect(self.shutdown)
         self.update_plots_signal.connect(self.update_plots)
         self.clear_plots_signal.connect(self.clear_plots)
         self.create_new_plot_lines_signal.connect(self.create_new_plot_lines)
@@ -168,21 +167,24 @@ class current_vs_time(interactive_ui):
         error : BaseException, optional
             exception that stopped the measurement, saved as attribute 'error' of the data group
         """
-        active_group = self.datafile.get_unique_group_name(self.data_path, basename=self.description, max_N=100)
-        self.active_group =  self.data_path.create_group(active_group)
-        self.active_group.attrs.create('description', self.description)
-        self.active_group.attrs.create('timestamp', self.timestamp)
-        self.active_group.attrs.create('channel_GS', self.ch_GS)
-        self.active_group.attrs.create('channel_DS', self.ch_DS)
-        if error is not None:
-            self.active_group.attrs.create('error', ''.join(traceback.format_exception(type(error), error, error.__traceback__)))
-        for dataset_name, data in self.data.items():
-            self.active_group.create_dataset(dataset_name, data=data )
-        self.data_path.file.flush()
-        # smu settings are read last, so that the data is already saved if the smu does not respond
-        for key, value in self.smu.get_settings().items():
-            self.active_group.attrs.create('keithley_{}'.format(key), value)
-        self.data_path.file.flush()
+        # the datafile is shared with the viewer: write the whole group in one go,
+        # so the viewer never sees a half-written group
+        with self.datafile.lock:
+            active_group = self.datafile.get_unique_group_name(self.data_path, basename=self.description, max_N=100)
+            self.active_group =  self.data_path.create_group(active_group)
+            self.active_group.attrs.create('description', self.description)
+            self.active_group.attrs.create('timestamp', self.timestamp)
+            self.active_group.attrs.create('channel_GS', self.ch_GS)
+            self.active_group.attrs.create('channel_DS', self.ch_DS)
+            if error is not None:
+                self.active_group.attrs.create('error', ''.join(traceback.format_exception(type(error), error, error.__traceback__)))
+            for dataset_name, data in self.data.items():
+                self.active_group.create_dataset(dataset_name, data=data )
+            self.data_path.file.flush()
+            # smu settings are read last, so that the data is already saved if the smu does not respond
+            for key, value in self.smu.get_settings().items():
+                self.active_group.attrs.create('keithley_{}'.format(key), value)
+            self.data_path.file.flush()
     
     def setup_plot_widgets(self):
         self.plot_layout.removeWidget(self.I_DS_vs_time)
@@ -218,10 +220,6 @@ class current_vs_time(interactive_ui):
         self.I_GS_vs_time_line.setData(self.data['time'], self.data['I_GS'] )
         self.I_DS_vs_time_line.setData(self.data['time'], self.data['I_DS'] )
     
-    def shutdown(self):
-        self.datafile.close()
-        self.smu.close()
-        
 if __name__ == '__main__' :
     
     experiment_app = QtWidgets.QApplication([])

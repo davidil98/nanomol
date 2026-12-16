@@ -8,9 +8,10 @@ Created on Thu Jun 15 10:24:22 2023
 import numpy as np
 import h5py
 import time
+import threading
 
 class hdf5_datafile(h5py.File):
-    
+
     def __init__(self, path, mode='r'):
         """
         Parameters
@@ -27,6 +28,11 @@ class hdf5_datafile(h5py.File):
             a: read/write if exists, create otherwise
         """
         super().__init__(name=path, mode=mode)
+        # the file is shared: the measurement thread writes it while the viewer
+        # reads it from the main thread. h5py is not thread safe, so every access
+        # must hold this lock. Use "with datafile.lock:" around a sequence of
+        # operations that must not be interrupted.
+        self.lock = threading.RLock()
 
     def is_open(self):
         """Whether the underlying HDF5 file is still open."""
@@ -34,10 +40,15 @@ class hdf5_datafile(h5py.File):
 
     def close(self):
         """Close the file. Closing it twice is not an error."""
-        if self.is_open():
-            super().close()
-    
-    
+        with self.lock:
+            if self.is_open():
+                super().close()
+
+    def flush(self):
+        with self.lock:
+            super().flush()
+
+
     def get_unique_group_name(self, parent_group, basename='group', max_N=1000):
         """
         Find unique child group name within given parent group
@@ -55,18 +66,19 @@ class hdf5_datafile(h5py.File):
         unique_name : str
             unique group name within parent_group
         """
-        counter = 0
-        N_digits = int(np.log10(max_N))
-        while counter < max_N:
-            name_hint = '{}_{:0{}d}'.format(basename, counter, N_digits)
-            if name_hint not in parent_group:
-                unique_name = name_hint
-                return unique_name
-            counter += 1
-        else:
-            self.get_unique_group_name(parent_group, basename=basename, max_N=max_N*10)
-    
-    
+        with self.lock:
+            counter = 0
+            N_digits = int(np.log10(max_N))
+            while counter < max_N:
+                name_hint = '{}_{:0{}d}'.format(basename, counter, N_digits)
+                if name_hint not in parent_group:
+                    unique_name = name_hint
+                    return unique_name
+                counter += 1
+            else:
+                self.get_unique_group_name(parent_group, basename=basename, max_N=max_N*10)
+
+
     def get_unique_dataset_name(self, parent_group, basename='measurement', max_N=1000):
         """
         Find unique dataset name within given parent group
@@ -84,17 +96,18 @@ class hdf5_datafile(h5py.File):
         unique_name : str
             unique dataset name within parent_group
         """
-        counter = 0
-        N_digits = int(np.log10(max_N))
-        while counter < max_N:
-            name_hint = '{}_{:0{}d}'.format(basename, counter, N_digits)
-            if name_hint not in parent_group:
-                unique_name = name_hint
-                return unique_name
-            counter += 1
-        else:
-            self.get_unique_dataset_name(parent_group, basename=basename, max_N=max_N*10)
-    
+        with self.lock:
+            counter = 0
+            N_digits = int(np.log10(max_N))
+            while counter < max_N:
+                name_hint = '{}_{:0{}d}'.format(basename, counter, N_digits)
+                if name_hint not in parent_group:
+                    unique_name = name_hint
+                    return unique_name
+                counter += 1
+            else:
+                self.get_unique_dataset_name(parent_group, basename=basename, max_N=max_N*10)
+
     def timestamp(self):
         """
         Returns

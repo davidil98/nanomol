@@ -30,12 +30,6 @@ import pyvisa
 DEFAULT_CONFIG = {
     # address of the Keithley used to characterise the devices
     'smu_address': 'GPIB0::27::INSTR',
-    # address of the second Keithley, the one used to drive the LED
-    'led_smu_address': 'GPIB0::26::INSTR',
-    # serial port of the Arduino that controls the shutters
-    'shutter_port': 'COM7',
-    # serial port of the Arduino that controls the relay multiplexer
-    'mux_port': 'COM10',
 }
 
 
@@ -66,37 +60,6 @@ class LabSession:
         if config:
             self.config.update(config)
         self._instruments = {}
-
-    # ---------------------------------------------------------------- settings
-
-    def setting(self, name):
-        """
-        Value of a setting of the session.
-
-        Parameters
-        ----------
-        name : str
-            Name of the setting, e.g. "shutter_port".
-
-        Returns
-        -------
-        value or None
-            The value, or None if there is no setting with that name.
-        """
-        return self.config.get(name)
-
-    def set_setting(self, name, value):
-        """
-        Change a setting of the session.
-
-        Parameters
-        ----------
-        name : str
-            Name of the setting.
-        value
-            New value.
-        """
-        self.config[name] = value
 
     @classmethod
     def from_file(cls, path=None):
@@ -172,45 +135,6 @@ class LabSession:
         address = self.config['smu_address']
         return self._open('smu', lambda: keithley_2600A(address))
 
-    def led_smu(self):
-        """
-        The second Keithley, the one used to drive the LED.
-
-        Returns
-        -------
-        keithley_2600A or None
-            The instrument, or None if it could not be opened.
-        """
-        from nanomol.instruments.keithley_2600A import keithley_2600A
-        address = self.config['led_smu_address']
-        return self._open('led_smu', lambda: keithley_2600A(address))
-
-    def shutter_controller(self):
-        """
-        The Arduino that controls the shutters.
-
-        Returns
-        -------
-        arduino_shutter_controller or None
-            The instrument, or None if it could not be opened.
-        """
-        from nanomol.instruments.arduino_shutter_controller import arduino_shutter_controller
-        port = self.config['shutter_port']
-        return self._open('shutter', lambda: arduino_shutter_controller(port))
-
-    def multiplexer(self):
-        """
-        The Arduino that controls the relay multiplexer.
-
-        Returns
-        -------
-        arduino_multiplexer_3_to_12_12_1 or None
-            The instrument, or None if it could not be opened.
-        """
-        from nanomol.instruments.arduino_multiplexer_3_to_12_12_1 import arduino_multiplexer_3_to_12_12_1
-        port = self.config['mux_port']
-        return self._open('mux', lambda: arduino_multiplexer_3_to_12_12_1(port))
-
     # ------------------------------------------------------------------ status
 
     def available(self, key):
@@ -220,7 +144,7 @@ class LabSession:
         Parameters
         ----------
         key : str
-            Name of the instrument: "smu", "led" or "mux".
+            Name of the instrument: "smu".
 
         Returns
         -------
@@ -229,10 +153,6 @@ class LabSession:
         """
         if key == 'smu':
             return self.smu() is not None
-        if key == 'led':
-            return self.led_smu() is not None
-        if key == 'mux':
-            return self.multiplexer() is not None
         return False
 
     # ----------------------------------------------------------------- closing

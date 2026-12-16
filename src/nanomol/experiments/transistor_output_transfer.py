@@ -44,7 +44,6 @@ class transistor_output_transfer(interactive_ui):
         self.start_pushbutton.clicked.connect(self.start_measurement)
         self.stop_pushbutton.clicked.connect(self.stop_measurement)
         self.reset_plot_widgets_pushbutton.clicked.connect(self.setup_plot_widgets)
-        self.shutdown_pushbutton.clicked.connect(self.shutdown)
         self.sweep_one_way_radioButton.clicked.connect(self.set_sweep_loop)
         self.sweep_loop_radioButton.clicked.connect(self.set_sweep_loop)
         self.curve_one_way_radioButton.clicked.connect(self.set_curve_loop)
@@ -68,8 +67,8 @@ class transistor_output_transfer(interactive_ui):
     def start_measurement(self):
         if not self.measurement_is_running:  # do nothing if measurement is already running
             self.measurement_is_running = True
-            measurement_thread = threading.Thread(target=self.run_measurement)
-            measurement_thread.start()
+            self.measurement_thread = threading.Thread(target=self.run_measurement)
+            self.measurement_thread.start()
             
     def stop_measurement(self):
         if self.measurement_is_running:
@@ -91,12 +90,15 @@ class transistor_output_transfer(interactive_ui):
             self.smu.set_output(self.V1_ch, 1)
             for self.measurement_counter in range(self.N_measurements):
                 for self.V1_active in self.V1:
-                    active_curve_name = self.datafile.get_unique_group_name(self.active_sweep_group, basename='curve')
-                    self.active_curve_group = self.active_sweep_group.create_group(active_curve_name)
-                    timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time()) )
-                    self.active_curve_group.attrs.create('timestamp', timestamp )
-                    self.active_curve_group.attrs.create('V_{}'.format(self.V1_label), data=self.V1_active)
-                    self.active_curve_group.attrs.create('measurement_counter', data=self.measurement_counter)
+                    # the datafile is shared with the viewer: create the group and its
+                    # attributes in one go, so the viewer never sees a half-written group
+                    with self.datafile.lock:
+                        active_curve_name = self.datafile.get_unique_group_name(self.active_sweep_group, basename='curve')
+                        self.active_curve_group = self.active_sweep_group.create_group(active_curve_name)
+                        timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time()) )
+                        self.active_curve_group.attrs.create('timestamp', timestamp )
+                        self.active_curve_group.attrs.create('V_{}'.format(self.V1_label), data=self.V1_active)
+                        self.active_curve_group.attrs.create('measurement_counter', data=self.measurement_counter)
                     # reset curve datasets for new curve
                     self.initialise_datasets()
                     self.unsaved_data = True
@@ -180,21 +182,23 @@ class transistor_output_transfer(interactive_ui):
     def save_data_after_error(self, error):
         """ save the error message, and the data of the curve that was being measured when the error happened """
         error_message = ''.join(traceback.format_exception(type(error), error, error.__traceback__))
-        if self.active_sweep_group is not None:
-            self.active_sweep_group.attrs.create('error', error_message)
-        if self.unsaved_data:
-            # curve that was being measured when the error happened
-            self.active_curve_group.attrs.create('error', error_message)
-            if len(self.data[self.dataset_labels['time']]) > 0:
-                self.save_data()
-        self.datafile.flush()
+        with self.datafile.lock:
+            if self.active_sweep_group is not None:
+                self.active_sweep_group.attrs.create('error', error_message)
+            if self.unsaved_data:
+                # curve that was being measured when the error happened
+                self.active_curve_group.attrs.create('error', error_message)
+                if len(self.data[self.dataset_labels['time']]) > 0:
+                    self.save_data()
+            self.datafile.flush()
     
     def configure_measurement(self):
         """
         Set output/transfer measurement type, define voltages to apply, save instrument settings and basic attributes.
         """
         active_sweep_name = self.datafile.get_unique_group_name(self.datafile, basename=self.description, max_N=100)
-        self.active_sweep_group =  self.datafile.create_group(active_sweep_name)
+        with self.datafile.lock:
+            self.active_sweep_group = self.datafile.create_group(active_sweep_name)
         self.smu.set_source_function('a', 1)
         self.smu.set_source_function('b', 1)
         if self.measurement_mode == 'output':
@@ -224,14 +228,15 @@ class transistor_output_transfer(interactive_ui):
         if self.curve_loop:
             self.V2 = np.append(self.V2, np.flip(self.V2) )
         # save measurement settings and attributes
-        self.active_sweep_group.attrs.create('description', self.description)
-        self.active_sweep_group.attrs.create('measurement_mode', self.measurement_mode)
-        self.active_sweep_group.attrs.create('GS_channel', self.ch_GS)
-        self.active_sweep_group.attrs.create('DS_channel', self.ch_DS)
-        for key, value in self.smu.get_settings().items():
-            self.active_sweep_group.attrs.create('keithley_{}'.format(key), value)
-        timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time()) )
-        self.active_sweep_group.attrs.create('timestamp', timestamp )
+        with self.datafile.lock:
+            self.active_sweep_group.attrs.create('description', self.description)
+            self.active_sweep_group.attrs.create('measurement_mode', self.measurement_mode)
+            self.active_sweep_group.attrs.create('GS_channel', self.ch_GS)
+            self.active_sweep_group.attrs.create('DS_channel', self.ch_DS)
+            for key, value in self.smu.get_settings().items():
+                self.active_sweep_group.attrs.create('keithley_{}'.format(key), value)
+            timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time()) )
+            self.active_sweep_group.attrs.create('timestamp', timestamp )
     
     def initialise_datasets(self):
         # initialise all datasets with empty lists
@@ -241,12 +246,13 @@ class transistor_output_transfer(interactive_ui):
         
     def save_data(self):
         # write data to hdf5 datafile
-        for dataset_name, data in self.data.items():
-            if dataset_name == 'time':  # shift time to start from zero
-                data = np.array(data)
-                data -= data[0]
-            self.active_curve_group.create_dataset(dataset_name, data=np.array(data) )
-        self.datafile.flush()
+        with self.datafile.lock:
+            for dataset_name, data in self.data.items():
+                if dataset_name == 'time':  # shift time to start from zero
+                    data = np.array(data)
+                    data -= data[0]
+                self.active_curve_group.create_dataset(dataset_name, data=np.array(data) )
+            self.datafile.flush()
     
     def set_measurement_mode(self):
         if self.output_mode_radiobutton.isChecked():
@@ -334,10 +340,6 @@ class transistor_output_transfer(interactive_ui):
                                    self.data[self.dataset_labels['measured_I2']] )
         self.I1_vs_V2_line.setData(self.data[self.dataset_labels['calculated_V2']],
                                    self.data[self.dataset_labels['measured_I1']] )
-    
-    def shutdown(self):
-        self.datafile.close()
-        self.smu.close()
     
         
 if __name__ == '__main__' :

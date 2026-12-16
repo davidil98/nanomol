@@ -43,7 +43,10 @@ class hdf5_viewer(interactive_ui):
         self.datafile_tree_model = QStandardItemModel()
         self.datafile_treeview_X.setModel(self.datafile_tree_model)
         self.treeview_root = self.datafile_tree_model.invisibleRootItem()  # get root item
-        self.load_datafile_branch(self.datafile, self.treeview_root)
+        # the file is shared with the measurement thread: read it under its lock,
+        # so the tree is never built from a file that is being written
+        with self.datafile.lock:
+            self.load_datafile_branch(self.datafile, self.treeview_root)
         self.datafile_treeview_Y.setModel(self.datafile_treeview_X.model()) # copy tree for Y axis
         
     def load_datafile_branch(self, datafile_group, tree_item):
@@ -59,13 +62,14 @@ class hdf5_viewer(interactive_ui):
         self.attrs_table_model = QStandardItemModel()
         self.attrs_tableview.setModel(self.attrs_table_model)
         self.attrs_tableview_root = self.attrs_table_model.invisibleRootItem()
-        for attr_name, attr_value in datafile_item.attrs.items():
-            # convert attribute value into str, otherwise display type only
-            try:
-                attr_value = str(attr_value)
-            except:
-                attr_value = str(type(attr_value))
-            self.attrs_tableview_root.appendRow([QStandardItem(attr_name), QStandardItem(attr_value)] )
+        with self.datafile.lock:
+            for attr_name, attr_value in datafile_item.attrs.items():
+                # convert attribute value into str, otherwise display type only
+                try:
+                    attr_value = str(attr_value)
+                except:
+                    attr_value = str(type(attr_value))
+                self.attrs_tableview_root.appendRow([QStandardItem(attr_name), QStandardItem(attr_value)] )
     
     def update_data_toPlot_Y(self):
         """ update data for plotting from treeView selection """
@@ -85,19 +89,20 @@ class hdf5_viewer(interactive_ui):
                 datafile_directory.insert(0, parent_item.text() )
                 parent_item = parent_item.parent()
             
-            datafile_item = self.datafile[datafile_directory.pop(0)]
-            # get actual datafile item (group or dataset) corresponding to selected item
-            for datafile_key in datafile_directory:
-                datafile_item = datafile_item[datafile_key]
-            if isinstance(datafile_item, h5py.Dataset):
-                # only append to data for plotting if datafile item is a dataset
-                data_to_plot = self.apply_data_modifier(np.array(datafile_item), self.modifier_Y)
-                self.data_Y_toPlot.append(data_to_plot)
-                self.data_plot_labels.append(data_label)
-            if i==(len(selected_indices)-1):
-                # show dataset/group attributes for last selected item
-                self.item_for_attrs_view = datafile_item
-                self.load_attributes(self.item_for_attrs_view)
+            with self.datafile.lock:
+                datafile_item = self.datafile[datafile_directory.pop(0)]
+                # get actual datafile item (group or dataset) corresponding to selected item
+                for datafile_key in datafile_directory:
+                    datafile_item = datafile_item[datafile_key]
+                if isinstance(datafile_item, h5py.Dataset):
+                    # only append to data for plotting if datafile item is a dataset
+                    data_to_plot = self.apply_data_modifier(np.array(datafile_item), self.modifier_Y)
+                    self.data_Y_toPlot.append(data_to_plot)
+                    self.data_plot_labels.append(data_label)
+                if i==(len(selected_indices)-1):
+                    # show dataset/group attributes for last selected item
+                    self.item_for_attrs_view = datafile_item
+                    self.load_attributes(self.item_for_attrs_view)
         self.update_plot()
         
     def update_data_toPlot_X(self):
@@ -114,16 +119,17 @@ class hdf5_viewer(interactive_ui):
             while parent_item is not None:
                 datafile_directory.insert(0, parent_item.text() )
                 parent_item = parent_item.parent()
-            datafile_item = self.datafile[datafile_directory.pop(0)]
-            for datafile_key in datafile_directory:
-                datafile_item = datafile_item[datafile_key]
-            if isinstance(datafile_item, h5py.Dataset):
-                # only append to data for plotting if datafile item is a dataset
-                data_to_plot = self.apply_data_modifier(np.array(datafile_item), self.modifier_X)
-                self.data_X_toPlot.append(data_to_plot)
-            self.item_for_attrs_view = datafile_item
-            self.load_attributes(self.item_for_attrs_view)
-            self.update_plot()
+            with self.datafile.lock:
+                datafile_item = self.datafile[datafile_directory.pop(0)]
+                for datafile_key in datafile_directory:
+                    datafile_item = datafile_item[datafile_key]
+                if isinstance(datafile_item, h5py.Dataset):
+                    # only append to data for plotting if datafile item is a dataset
+                    data_to_plot = self.apply_data_modifier(np.array(datafile_item), self.modifier_X)
+                    self.data_X_toPlot.append(data_to_plot)
+                self.item_for_attrs_view = datafile_item
+                self.load_attributes(self.item_for_attrs_view)
+                self.update_plot()
                     
     def update_plot(self):
         """ plot currently selected data """

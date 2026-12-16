@@ -17,10 +17,8 @@ dependencies = [
     "PyQt6>=6.6",
     "pyqtgraph>=0.14",
     "numpy>=1.26",
-    "scipy>=1.11",
     "h5py>=3.10",
     "pyvisa>=1.14",
-    "pyserial>=3.5",
 ]
 
 [project.optional-dependencies]
@@ -37,11 +35,6 @@ dist = [
 [project.gui-scripts]
 nanomol = "nanomol.experiments.start_menu:main"
 
-[project.scripts]
-nanomol-transfer = "nanomol.entrypoints:transfer"
-nanomol-output = "nanomol.entrypoints:output"
-nanomol-timeseries = "nanomol.entrypoints:timeseries"
-
 [project.urls]
 Repository = "https://github.com/dean-nanomol/nanomol"
 
@@ -52,12 +45,10 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# The .ui files are loaded at runtime by uic.loadUi() and the .ino files are
-# the Arduino firmware. They are data, not python modules, so without this
-# section a wheel would install the code without them.
+# The .ui files are loaded at runtime by uic.loadUi(). They are data, not python
+# modules, so without this section a wheel would install the code without them.
 [tool.setuptools.package-data]
 "*" = ["*.ui"]
-"nanomol.instruments" = ["arduino/*/*.ino"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

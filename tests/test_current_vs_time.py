@@ -11,6 +11,7 @@ Run with:  pytest tests/test_current_vs_time.py
 
 import os
 import sys
+import threading
 
 import numpy as np
 import pytest
@@ -69,6 +70,10 @@ class FakeDatafile:
 
     def __init__(self):
         self.groups = {}
+        # mirrors the lock of hdf5_datafile, which save_data holds while writing
+        self.lock = threading.RLock()
+        # mirrors h5py.File.file, which save_data flushes through
+        self.file = self
 
     def get_unique_group_name(self, parent, basename='group', max_N=100):
         name = basename

@@ -274,18 +274,11 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout_5" stretch="2,8">
+    <layout class="QHBoxLayout" name="horizontalLayout_5">
      <item>
       <widget class="QPushButton" name="reset_plot_widgets_pushbutton">
        <property name="text">
         <string>reset plots</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="shutdown_pushbutton">
-       <property name="text">
-        <string>shut down</string>
        </property>
       </widget>
      </item>
