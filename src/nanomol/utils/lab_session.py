@@ -23,6 +23,7 @@ it is used, and reports which instruments are reachable without raising.
 """
 
 import os
+import sys
 
 import pyvisa
 
@@ -73,15 +74,20 @@ class LabSession:
         ----------
         path : str, optional
             Path of the file. The default is "nanomol_config.txt" next to the
-            repository, or in the current folder.
+            package, or next to the executable in a frozen (PyInstaller) build.
 
         Returns
         -------
         session : LabSession
         """
         if path is None:
-            path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                'nanomol_config.txt')
+            if getattr(sys, 'frozen', False):
+                # frozen app: the bundle is read-only and temporary, so the
+                # config lives next to the executable where the user can edit it
+                path = os.path.join(os.path.dirname(sys.executable), 'nanomol_config.txt')
+            else:
+                path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                    'nanomol_config.txt')
         config = {}
         if os.path.isfile(path):
             with open(path, encoding='utf-8') as config_file:
